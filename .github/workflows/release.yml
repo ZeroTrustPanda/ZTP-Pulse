@@ -1,0 +1,100 @@
+# ZTP Pulse release: on a v* tag, build every platform, ad-hoc sign the macOS builds,
+# sign SHA256SUMS with the release key, publish a GitHub release with the CHANGELOG entry,
+# and push a container image signed with Sigstore cosign (keyless, no certificate to buy).
+#
+# Optional repository secrets: PULSE_SIGNING_KEY (text of release-signing-key.pem) and
+# PULSE_SIGNING_PASSPHRASE. Without them the release is published with checksums only.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  packages: write
+  id-token: write        # cosign keyless signing
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: oven-sh/setup-bun@v2
+      - name: Tests and lint must pass before anything is built
+        run: node --test && npx --yes eslint@9 .
+      - name: Check the tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: ./build/build-binaries.sh all
+      - run: cp dist/ztp-pulse.js "dist/ztp-pulse-$(node -p "require('./package.json').version").js" && rm dist/ztp-pulse.js
+      - uses: actions/upload-artifact@v4
+        with: { name: unsigned, path: dist/* }
+
+  macos-sign:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: unsigned, path: dist }
+      - name: Ad-hoc code signature (no Apple Developer ID needed)
+        run: |
+          for f in dist/ztp-pulse-*-darwin-*; do
+            chmod +x "$f"
+            codesign --force --sign - --identifier io.github.zerotrustpanda.ztp-pulse "$f"
+            codesign --verify --verbose "$f"
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-signed, path: dist/ztp-pulse-*-darwin-* }
+
+  release:
+    needs: [build, macos-sign]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v4
+        with: { name: unsigned, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: macos-signed, path: dist }
+      - name: Checksums and Ed25519 signature
+        env:
+          PULSE_SIGNING_KEY: ${{ secrets.PULSE_SIGNING_KEY }}
+          PULSE_SIGNING_PASSPHRASE: ${{ secrets.PULSE_SIGNING_PASSPHRASE }}
+        # The release key is optional. Without it the release still carries SHA256SUMS (which
+        # catches a corrupted download) but no signature proving who published it.
+        run: |
+          if [ -n "$PULSE_SIGNING_KEY" ]; then
+            node build/sign.js sign dist && node build/sign.js verify dist
+          else
+            (cd dist && sha256sum ztp-pulse-* > SHA256SUMS)
+            echo "::warning::PULSE_SIGNING_KEY is not set: publishing SHA256SUMS without a signature."
+          fi
+      - name: Release notes from CHANGELOG.md
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          cat RELEASE-VERIFY.md >> notes.md
+      - name: Publish the GitHub release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "ZTP Pulse ${GITHUB_REF_NAME}" --notes-file notes.md
+
+  container:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ github.token }}' }
+      - uses: docker/setup-buildx-action@v3
+      - name: Image names must be lower case
+        id: owner
+        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ghcr.io/${{ steps.owner.outputs.name }}/ztp-pulse:${{ github.ref_name }},ghcr.io/${{ steps.owner.outputs.name }}/ztp-pulse:latest
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the image (keyless)
+        run: cosign sign --yes "ghcr.io/${{ steps.owner.outputs.name }}/ztp-pulse@${{ steps.build.outputs.digest }}"

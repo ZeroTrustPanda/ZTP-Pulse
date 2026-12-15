@@ -1,0 +1,21 @@
+{
+  "name": "ztp-pulse",
+  "version": "1.1.0",
+  "description": "ZTP Pulse by ZeroTrustPanda: read-only dashboards and NOC wallboards for Zscaler (ZDX, ZPA, Client Connector, ZIA, Z-Insights, Risk360) through one OneAPI client. Community tool, not a Zscaler product.",
+  "license": "MIT",
+  "author": "ZeroTrustPanda",
+  "repository": { "type": "git", "url": "git+https://github.com/ZeroTrustPanda/ZTP-Pulse.git" },
+  "main": "server.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "lint": "npx --yes eslint@9 .",
+    "bundle": "node build/bundle.js",
+    "build": "./build/build-binaries.sh",
+    "build:all": "./build/build-binaries.sh all",
+    "version:set": "node build/version.js",
+    "release:sign": "node build/sign.js sign dist",
+    "release:verify": "node build/sign.js verify dist"
+  }
+}

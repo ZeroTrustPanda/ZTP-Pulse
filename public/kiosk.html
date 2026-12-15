@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZTP Pulse · Kiosk</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="kiosk dark">
+<div class="k-top">
+  <div class="k-title"><p class="eyebrow"><span class="sq"></span><span id="k-pos">KIOSK</span></p><h1 id="k-name">Loading…</h1></div>
+  <div class="k-meta"><p id="k-asof"></p><p id="k-clock" class="mono"></p></div>
+</div>
+<div class="k-progress"><div id="k-bar"></div></div>
+<div id="k-locked" class="k-stale" hidden>ZTP Pulse restarted and is locked. Live data comes back when an admin signs in. To skip this after restarts, start Pulse with PULSE_ADMIN_PASSWORD.</div>
+<div id="k-stale" class="k-stale" hidden>Data is stale: Pulse hasn't answered the last two refreshes. Showing the last data received.</div>
+<main id="k-grid" class="grid kiosk-grid"></main>
+<div class="k-controls" id="k-controls">
+  <button id="k-prev" aria-label="Previous dashboard" title="Previous (← key)">‹</button>
+  <button id="k-play" aria-label="Pause" title="Pause or play (Space)">❚❚</button>
+  <button id="k-next" aria-label="Next dashboard" title="Next (→ key)">›</button>
+  <button id="k-full" aria-label="Full screen" title="Full screen (F)">⛶</button>
+</div>
+<script src="/help.js"></script>
+<script src="/widgets.js"></script>
+<script src="/kiosk.js"></script>
+</body>
+</html>

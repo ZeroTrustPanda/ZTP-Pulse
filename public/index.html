@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZTP Pulse</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="ZTP Pulse">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🐼</div>
+      <div><div class="brand-name">ZTP Pulse</div><div class="brand-sub">by ZeroTrustPanda · v1.1</div></div>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-body">☰</button>
+    </div>
+    <div id="nav-body" class="nav-body">
+    <p class="nav-label">Dashboards</p>
+    <ul class="nav" id="nav-dashboards"></ul>
+    <button id="new-dashboard" class="nav-add">+ New dashboard</button>
+    <ul class="nav nav-bottom">
+      <li id="nav-kiosk"><a href="#/kiosk">Kiosk mode</a></li>
+      <li id="nav-settings"><a href="#/settings">Settings</a></li>
+      <li id="nav-setup"><a href="#/setup">Setup wizard</a></li>
+      <li id="nav-privacy"><a href="#/privacy">Privacy and data</a></li>
+      <li><a href="#" id="sign-out">Sign out</a></li>
+    </ul>
+    <p class="save-state" id="save-state" aria-live="polite">All changes saved</p>
+    <p class="mode" id="mode">…</p>
+    <p class="disclaimer">Community tool. Not a Zscaler product and not supported by Zscaler.</p>
+    </div>
+  </nav>
+  <main id="main" class="main"><p class="loading">Loading…</p></main>
+</div>
+<dialog id="dialog"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/help.js"></script>
+<script src="/widgets.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+node_modules
+config
+test
+.github
+*.md
+dist
+pulse-data
+hub-data
+.git
+*.pem

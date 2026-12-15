@@ -1,0 +1,15 @@
+# docker compose up -d   then open http://<server>:8787 and sign in with PULSE_ADMIN_PASSWORD.
+# PULSE_ADMIN_PASSWORD signs admins in and unlocks the encrypted client secret on every start.
+services:
+  ztp-pulse:
+    build: .
+    image: ztp-pulse:1.1.0
+    restart: unless-stopped
+    ports: ["8787:8787"]
+    environment:
+      PULSE_ADMIN_PASSWORD: ${PULSE_ADMIN_PASSWORD:?set PULSE_ADMIN_PASSWORD in .env}
+      # Put a TLS reverse proxy in front for anything beyond a lab, then set:
+      # PULSE_SECURE_COOKIE: "1"
+    volumes: ["pulse-data:/data"]
+volumes:
+  pulse-data:

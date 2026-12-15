@@ -1,0 +1,36 @@
+# Checks on every push and pull request: syntax, lint, tests, and that the single-file build works.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ['18', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ matrix.node }}' }
+      - run: node --test
+      - run: node build/bundle.js
+      - name: The single-file build starts and answers
+        shell: bash
+        run: |
+          PORT=8799 PULSE_DATA_DIR="$RUNNER_TEMP/pulse" node dist/ztp-pulse.js & pid=$!
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fs http://127.0.0.1:8799/api/status && break; sleep 1; done
+          curl -fs http://127.0.0.1:8799/ > /dev/null
+          kill $pid
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npx --yes eslint@9 .

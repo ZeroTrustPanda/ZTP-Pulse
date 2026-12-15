@@ -1,0 +1,22 @@
+config/*.json
+config/*.tmp
+config/secrets.enc
+node_modules/
+dist/
+pulse-data/
+hub-data/
+*.pem
+!build/release-public.pem
+# Never commit: private keys, local data, internal documents, build output
+*.key
+*.p12
+.env
+.env.*
+*.docx
+*.tar.gz
+*.zip
+
+# Local credential notes used for testing
+LABAPI.txt
+*api*.txt
+*API*.txt
