@@ -32,7 +32,8 @@ test('first-launch password: local, same-origin, JSON only; locked after restart
   assert.equal((await post('/api/setup-password', { password: pw })).status, 200);
   assert.equal((await post('/api/setup-password', { password: pw })).status, 409);
   assert.ok(!fs.readFileSync(path.join(dataDir, 'auth.json'), 'utf8').includes(pw));
-  child.kill(); await new Promise(r => setTimeout(r, 300));
+  // Wait until the first server has really exited, or the status check below could reach it instead of the new one.
+  await new Promise(done => { child.once('exit', done); child.kill(); });
   await start();
   const st = await (await fetch(BASE + '/api/status')).json();
   assert.equal(st.locked, true); assert.equal(st.needsPassword, false);
