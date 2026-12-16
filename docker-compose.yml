@@ -3,7 +3,7 @@
 services:
   ztp-pulse:
     build: .
-    image: ztp-pulse:1.1.0
+    image: ztp-pulse:1.1.1
     restart: unless-stopped
     ports: ["8787:8787"]
     environment:

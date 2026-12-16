@@ -222,6 +222,7 @@ p.legend .chip { font-size: 11px; min-width: 0; }
 .leaflet-popup-content { font: 13px/1.45 var(--sans); color: var(--ink); }
 .dark .map-controls .check, .dark .map-filters label { color: #D6E3F8; }
 .dark .map-filters select { background: #0A2556; color: #fff; border-color: #33508A; }
+.map-builtin.leaflet-container { background: #D7E3F4; } body.dark .map-builtin.leaflet-container { background: #0B1730; }
 .tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
 .save-state { font-size: 11px; color: #B8CFF5; margin: 8px 8px 0; }
 

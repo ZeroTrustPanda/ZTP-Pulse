@@ -93,7 +93,12 @@ test('settings refuse host names that could redirect credentials', async () => {
   assert.equal(ok.tokenUrl, 'https://acme.zsloginbeta.net/oauth2/v1/token');
   assert.equal((await json('PUT', '/api/settings', { map: { provider: 'custom', customUrl: 'http://tiles.example/{z}/{x}/{y}.png' } })).status, 400, 'http tile URLs are refused');
   assert.equal((await json('PUT', '/api/settings', { map: { provider: 'custom', customUrl: 'https://tiles.example/{z}/{x}/{y}.png' } })).status, 200);
+  const tilesNow = async () => (await (await call('/api/status')).json()).mapTiles;
+  assert.match((await tilesNow()).url, /^https:\/\/tiles\.example\//);
   assert.equal((await json('PUT', '/api/settings', { map: { provider: 'osm' } })).status, 200);
+  assert.match((await tilesNow()).url, /openstreetmap/, 'OpenStreetMap is used once it is chosen');
+  assert.equal((await json('PUT', '/api/settings', { map: { provider: 'builtin' } })).status, 200);
+  assert.deepEqual(await tilesNow(), { builtin: true, maxZoom: 7 }, 'the built-in map names no tile server');
   const prod = await (await json('PUT', '/api/settings', { cloud: '', vanityDomain: 'acme' })).json();
   assert.equal(prod.tokenUrl, 'https://acme.zslogin.net/oauth2/v1/token');
   assert.equal(prod.hasSecret, false);

@@ -2,6 +2,17 @@
 
 All notable changes to ZTP Pulse. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [semantic versioning](VERSIONING.md).
 
+## [1.1.1] - 2026-12-16
+
+### Added
+- A built-in map for the Access map: country and US state outlines that ship with Pulse. Nothing loads from the internet, so it works on closed networks and has no usage limits.
+
+### Changed
+- The built-in map is the default. OpenStreetMap, CARTO and a custom tile URL remain as choices under Settings › Street map. An install that was still on the old OpenStreetMap default moves to the built-in map; choose OpenStreetMap again in Settings to keep using it.
+
+### Fixed
+- The Access map showed OpenStreetMap's "Access blocked" tiles. Pulse sent no Referer with tile requests, which OpenStreetMap's volunteer-run servers refuse. Tile requests now send this page's origin (never the path).
+
 ## [1.1.0] - 2026-12-15
 
 First public release, renamed **ZTP Pulse** (previously Zscaler Pulse). It is a community tool by ZeroTrustPanda and is not a Zscaler product.

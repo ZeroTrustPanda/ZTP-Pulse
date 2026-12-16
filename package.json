@@ -1,6 +1,6 @@
 {
   "name": "ztp-pulse",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "ZTP Pulse by ZeroTrustPanda: read-only dashboards and NOC wallboards for Zscaler (ZDX, ZPA, Client Connector, ZIA, Z-Insights, Risk360) through one OneAPI client. Community tool, not a Zscaler product.",
   "license": "MIT",
   "author": "ZeroTrustPanda",

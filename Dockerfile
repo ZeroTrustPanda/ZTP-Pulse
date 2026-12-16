@@ -1,5 +1,5 @@
-# ZTP Pulse container. Build: docker build -t ztp-pulse:1.1.0 .
-# Run:   docker run -d -p 8787:8787 -v pulse-data:/data -e PULSE_ADMIN_PASSWORD='choose-a-long-password' ztp-pulse:1.1.0
+# ZTP Pulse container. Build: docker build -t ztp-pulse:1.1.1 .
+# Run:   docker run -d -p 8787:8787 -v pulse-data:/data -e PULSE_ADMIN_PASSWORD='choose-a-long-password' ztp-pulse:1.1.1
 FROM node:22-alpine AS build
 WORKDIR /src
 COPY . .
@@ -8,7 +8,7 @@ RUN node build/bundle.js
 FROM node:22-alpine
 LABEL org.opencontainers.image.title="ZTP Pulse" \
       org.opencontainers.image.description="Read-only Zscaler OneAPI dashboards and NOC wallboards" \
-      org.opencontainers.image.version="1.1.0"
+      org.opencontainers.image.version="1.1.1"
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787 PULSE_DATA_DIR=/data
 WORKDIR /app
 COPY --from=build /src/dist/ztp-pulse.js /app/ztp-pulse.js

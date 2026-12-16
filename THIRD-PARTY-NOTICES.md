@@ -12,7 +12,7 @@ ZTP Pulse has no runtime package dependencies. The files below ship unmodified i
 
 Each file keeps its own copyright header where the upstream project provides one. Full license texts are in each project's repository.
 
-Map tiles are loaded at run time from the provider chosen in Settings (OpenStreetMap by default, © OpenStreetMap contributors) and are subject to that provider's terms.
+The built-in map uses the two outline files above and loads nothing at run time. If a tile provider is chosen in Settings (OpenStreetMap, © OpenStreetMap contributors; CARTO; or a custom URL), its tiles are loaded at run time and are subject to that provider's terms.
 
 The standalone programs are built with [Bun](https://bun.sh) (MIT), whose runtime is embedded in each program.
 

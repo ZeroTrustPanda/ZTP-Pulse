@@ -345,7 +345,8 @@
           </details>
           <fieldset class="products"><legend>Street map for the Access map ${helpBtn('map', 'About map tiles')}</legend>
             <label>Map tiles<select name="mapProvider">
-              <option value="osm" ${s.map.provider === 'osm' ? 'selected' : ''}>OpenStreetMap (no key; fine for a few screens)</option>
+              <option value="builtin" ${!['osm', 'carto', 'custom'].includes(s.map.provider) ? 'selected' : ''}>Built in (country and state outlines; nothing loads from the internet)</option>
+              <option value="osm" ${s.map.provider === 'osm' ? 'selected' : ''}>OpenStreetMap (street detail, no key; light use only)</option>
               <option value="carto" ${s.map.provider === 'carto' ? 'selected' : ''}>CARTO (free API key from carto.com/basemaps/apikey)</option>
               <option value="custom" ${s.map.provider === 'custom' ? 'selected' : ''}>Custom tile URL</option></select></label>
             <label>CARTO API key<input name="cartoKey" type="password" autocomplete="off" placeholder="${s.map.hasCartoKey ? 'Saved. Leave blank to keep it.' : 'Paste the key CARTO emails you'}"><small>Tile URLs carry this key to the browser, so restrict it to this Pulse server's address in CARTO.</small></label>

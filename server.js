@@ -25,7 +25,7 @@ const CONFIG_DIR = env('DATA_DIR') || (COMPILED ? (() => {
   const dir = path.dirname(process.execPath);
   return fs.existsSync(path.join(dir, 'hub-data')) && !fs.existsSync(path.join(dir, 'pulse-data')) ? path.join(dir, 'hub-data') : path.join(dir, 'pulse-data');
 })() : path.join(ROOT, 'config'));
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const PRODUCT = 'ZTP Pulse';
 const SETTINGS_FILE = path.join(CONFIG_DIR, 'settings.json');
 const DASHBOARDS_FILE = path.join(CONFIG_DIR, 'dashboards.json');
@@ -43,7 +43,7 @@ const DEFAULT_SETTINGS = {
   demoMode: true,
   products: { zdx: true, zins: false, zpa: false, zcc: false, zia: false, zdxgql: false },   // which OneAPI products this client should query
   zpaCustomerId: '',                                 // ZPA tenant (customer) ID, needed for ZPA paths
-  map: { provider: 'osm', cartoKey: '', cartoStyle: 'voyager', customUrl: '', customAttribution: '' },  // street map tiles for the Access map
+  map: { provider: 'builtin', cartoKey: '', cartoStyle: 'voyager', customUrl: '', customAttribution: '' },  // street map tiles for the Access map
   setupDone: false                 // the first-launch setup wizard has been finished or skipped
 };
 const ZINS_QUERIES = require('./zins-queries');
@@ -118,6 +118,9 @@ function withoutSecrets(obj) {
 function loadSettings() {
   const saved = readJson(SETTINGS_FILE, {});
   const s = { ...DEFAULT_SETTINGS, ...saved, products: { ...DEFAULT_SETTINGS.products, ...(saved.products || {}) }, map: { ...DEFAULT_SETTINGS.map, ...(saved.map || {}) } };
+  // Up to 1.1.0 OpenStreetMap was the default and was saved without anyone choosing it. It now
+  // has to be picked in Settings; until then the built-in map is used.
+  if (s.map.provider === 'osm' && !s.map.osmChosen) s.map.provider = 'builtin';
   // Secrets come only from the encrypted vault (in memory while unlocked) or from the environment.
   s.clientSecret = VAULT.get('clientSecret');
   s.map.cartoKey = VAULT.get('cartoKey');
@@ -161,6 +164,8 @@ function publicSettings(s) {
 const TILE_URL = /^https:\/\/[^\s]+\{z\}[^\s]*\{x\}[^\s]*\{y\}/;
 function mapTiles(s) {
   const m = s.map || {};
+  // The built-in map draws country and US state outlines that ship with Pulse: no tile server.
+  if (!['osm', 'carto', 'custom'].includes(m.provider)) return { builtin: true, maxZoom: 7 };
   const osm = { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19, darkFilter: true };
   if (m.provider === 'carto' && m.cartoKey) {
     const k = encodeURIComponent(m.cartoKey);
@@ -662,7 +667,9 @@ const server = http.createServer(async (req, res) => {
         zpaCustomerId: b.zpaCustomerId != null ? String(b.zpaCustomerId).replace(/\D/g, '').slice(0, 25) : (cur.zpaCustomerId || ''),
         map: (() => {
           const m = { ...DEFAULT_SETTINGS.map, ...(cur.map || {}) }; const bm = b.map || {};
-          if (['osm', 'carto', 'custom'].includes(bm.provider)) m.provider = bm.provider;
+          if (['builtin', 'osm', 'carto', 'custom'].includes(bm.provider)) m.provider = bm.provider;
+          if (m.provider === 'osm' && !m.osmChosen) m.provider = bm.provider === 'osm' ? 'osm' : 'builtin';
+          if (bm.provider === 'osm') m.osmChosen = true;
           if (['voyager', 'light_all'].includes(bm.cartoStyle)) m.cartoStyle = bm.cartoStyle;
           delete m.cartoKey;
           if (bm.customUrl != null) m.customUrl = String(bm.customUrl).trim().slice(0, 500);

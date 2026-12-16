@@ -94,7 +94,7 @@ window.HUB_HELP = (() => {
     cloud: 'Leave blank for production. Only change this if Zscaler told you to use another cloud, such as beta.',
     poll: 'How long Pulse keeps API answers before asking again, and how often kiosk screens refresh. Shorter means fresher data and more API calls.',
     demo: 'Shows sample data and makes no API calls. Turn it off once the connection test passes.',
-    map: 'Street map tiles for the Access map. OpenStreetMap needs no key and is fine for a few screens. For many wall screens, use a CARTO key or your own tile server.',
+    map: 'The map behind the Access map. Built in draws country and US state outlines that ship with Pulse, so it works with no internet access and has no usage limits. For street detail choose a tile provider: OpenStreetMap needs no key and is fine for a few screens (its volunteer-run servers block heavy or unidentified use). For many wall screens, use a CARTO key or your own tile server.',
     tokens: 'Each wall screen gets its own view-only token. A token can read dashboards and data but can\'t change anything. Revoke a token to cut that screen off.',
     playlist: 'The dashboards kiosk screens rotate through, in order, and how long each one stays up.',
     kioskPoll: 'How often kiosk screens fetch new data. Pulse caches answers, so several screens don\'t multiply API calls.',

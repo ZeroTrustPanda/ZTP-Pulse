@@ -103,7 +103,7 @@ A kiosk token can only read dashboards and data. Revoke it to cut a screen off. 
 
 Options: `--version`, `--reset-secrets`.
 
-**Map tiles** (Settings › Street map): OpenStreetMap by default (fine for a few screens; its usage policy forbids heavy use), CARTO with a free API key, or your own https tile URL.
+**Map** (Settings › Street map): the built-in map by default, which draws country and US state outlines that ship with Pulse and loads nothing from the internet. For street detail choose OpenStreetMap (fine for a few screens; its usage policy forbids heavy use), CARTO with a free API key, or your own https tile URL.
 
 ## What Pulse reads
 

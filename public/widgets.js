@@ -373,12 +373,27 @@ const Hub = (() => {
     }
     el.innerHTML = '';
     const dark = document.body.classList.contains('dark');
-    const map = L.map(el, { scrollWheelZoom: false, worldCopyJump: true });
-    const tiles = (await memo('status', () => api('/api/status').then(r => r.json)).catch(() => ({}))).mapTiles
-      || { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, darkFilter: true };
-    L.tileLayer(dark && tiles.darkUrl ? tiles.darkUrl : tiles.url, {
-      maxZoom: tiles.maxZoom || 19, attribution: tiles.attribution || '', className: dark && !tiles.darkUrl && tiles.darkFilter ? 'tiles-dark' : ''
-    }).addTo(map);
+    const tiles = (await memo('status', () => api('/api/status').then(r => r.json)).catch(() => ({}))).mapTiles || { builtin: true, maxZoom: 7 };
+    const maxZoom = tiles.maxZoom || 19;
+    const map = L.map(el, { scrollWheelZoom: false, worldCopyJump: !tiles.builtin, maxZoom, minZoom: 1,
+      ...(tiles.builtin ? { maxBounds: [[-85, -200], [85, 200]], maxBoundsViscosity: 0.8 } : {}) });
+    if (tiles.builtin) {
+      // Outlines that ship with Pulse, drawn under the pins. Nothing is fetched from another host.
+      el.classList.add('map-builtin');
+      map.createPane('basemap').style.zIndex = 200;
+      const land = { pane: 'basemap', interactive: false, weight: 0.6, color: dark ? '#4B5F8A' : '#9FB0CC', fillColor: dark ? '#1B2A4A' : '#EEF2F8', fillOpacity: 1 };
+      const [countries, states] = await Promise.all([atlas('country'), atlas('state').catch(() => null)]);
+      L.geoJSON(countries, { style: land }).addTo(map);
+      if (states) L.geoJSON(states, { style: { ...land, weight: 0.4, fillOpacity: 0 } }).addTo(map);
+      map.attributionControl.addAttribution('Outlines: Natural Earth, US Census Bureau');
+    } else {
+      // Tile servers want to know which site is asking: OpenStreetMap blocks requests that send no
+      // Referer. Only this page's origin is sent, never the path.
+      L.tileLayer(dark && tiles.darkUrl ? tiles.darkUrl : tiles.url, {
+        maxZoom, attribution: tiles.attribution || '', referrerPolicy: 'strict-origin-when-cross-origin',
+        className: dark && !tiles.darkUrl && tiles.darkFilter ? 'tiles-dark' : ''
+      }).addTo(map);
+    }
     const layer = L.layerGroup().addTo(map);
     const icon = (cls, text) => L.divIcon({ className: '', html: `<span class="pin ${cls}">${text || ''}</span>`, iconSize: [22, 22], iconAnchor: [11, 11] });
     const statusOk = n => st.status === 'all' || (st.status === 'down' ? !n.up : n.up);
@@ -399,7 +414,7 @@ const Hub = (() => {
         .bindPopup(`<strong>Private Service Edge ${esc(e.name)}</strong><br>${e.up ? 'Up' : 'Down'} · ${esc(e.group)}<br>Version ${esc(e.version || '–')}`), [e.lat, e.lon]));
       if (st.layers.dcs) data.dcs.forEach(d => add(L.marker([d.lat, d.lon], { icon: icon('pin-dc', 'Z') })
         .bindPopup(`<strong>Zscaler ${esc(d.name)}</strong><br>${plural(d.n, 'sampled device')} reach it · ${Math.round(d.lat0 / d.n)} ms from device`), [d.lat, d.lon]));
-      if (fit && pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 9 });
+      if (fit && pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: Math.min(9, maxZoom) });
       const downs = data.connectors.filter(c => !c.up).length + data.edges.filter(e => !e.up).length;
       foot.textContent = `${pts.length} points shown · ${downs} connectors or Service Edges down · users placed at ${data.users[0] && data.users[0].level === 'state' ? 'state' : 'country'} centres (ZDX gives names, not coordinates) · Zscaler data centers from a cloud path sample of ${esc(data.appName || 'the worst app')}`;
     }
@@ -1015,7 +1030,7 @@ const Hub = (() => {
       }
     },
     'zpa-map': {
-      group: 'ZPA', label: 'Access map', blurb: 'Interactive street map of users, App Connectors, Private Service Edges, where private apps are hosted, and Zscaler data centers, with filters.', span: 6, options: ['app'],
+      group: 'ZPA', label: 'Access map', blurb: 'Interactive map of users, App Connectors, Private Service Edges, where private apps are hosted, and Zscaler data centers, with filters.', span: 6, options: ['app'],
       title: async () => 'Access map',
       async render(ctx, w) {
         const k = `map-${esc(w.id)}`;
