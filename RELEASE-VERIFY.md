@@ -1,7 +1,7 @@
 
 ## Check a download before running it
 
-Each release has `SHA256SUMS`. Signed releases also have `SHA256SUMS.sig` and `ztp-pulse-release-public.pem`; if those two files are missing, the release was published without a signature and only step 2 applies.
+Each release has `SHA256SUMS` for the Windows, Linux and single-file builds, and `SHA256SUMS-macos` for the macOS programs, which are signed and added separately (use that file name in the commands below for a macOS download; it has no `.sig`). Signed releases also have `SHA256SUMS.sig` and `ztp-pulse-release-public.pem`; if those two files are missing, the release was published without a signature and only step 2 applies.
 The release key fingerprint is **174ef744ad9120d6**.
 
 ```sh

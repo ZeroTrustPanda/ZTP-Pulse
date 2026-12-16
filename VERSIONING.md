@@ -27,10 +27,10 @@ It also adds an empty section to `CHANGELOG.md` for you to fill in.
 3. Commit, tag and push: `git commit -am "Release 1.1.0" && git tag v1.1.0 && git push --follow-tags`.
 4. The GitHub release workflow then runs the tests and:
    - builds Windows x64, macOS (Apple silicon and Intel), Linux x64 and arm64 programs plus the single-file build;
-   - ad-hoc code-signs the macOS programs;
    - writes `SHA256SUMS` and, if the `PULSE_SIGNING_KEY` secret is set, signs it with the release key (`SHA256SUMS.sig`);
    - publishes the GitHub release, using the changelog section as the release notes;
-   - pushes `ghcr.io/<owner>/ztp-pulse:<tag>` and signs it with Sigstore cosign.
+   - pushes `ghcr.io/<owner>/ztp-pulse:<tag>` and signs it with Sigstore cosign;
+   - ad-hoc code-signs the macOS programs on a macOS runner and adds them to the release with `SHA256SUMS-macos`. This job runs last because macOS runners can queue for a long time; if it times out, re-run it, or run the workflow by hand from the Actions tab with the tag.
 
 Without GitHub: `./build/build-binaries.sh all` on a machine with internet and Bun, then `node build/sign.js sign dist`.
 

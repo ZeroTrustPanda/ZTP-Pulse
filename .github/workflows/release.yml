@@ -4,10 +4,22 @@
 #
 # Optional repository secrets: PULSE_SIGNING_KEY (text of release-signing-key.pem) and
 # PULSE_SIGNING_PASSPHRASE. Without them the release is published with checksums only.
+#
+# The macOS programs are signed on a macOS runner, which can wait a long time for capacity. So
+# the release is published first without them, and the macOS job adds them (with their own
+# checksum file, SHA256SUMS-macos) when a runner arrives. If that job times out in the queue,
+# re-run it, or run this workflow by hand for the tag: nothing else is rebuilt for users.
 name: release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish again, for example v1.1.1
+        required: true
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 permissions:
   contents: write
   packages: write
@@ -17,45 +29,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG }}' }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - uses: oven-sh/setup-bun@v2
       - name: Tests and lint must pass before anything is built
         run: node --test && npx --yes eslint@9 .
       - name: Check the tag matches package.json
-        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+        run: test "v$(node -p "require('./package.json').version")" = "${TAG}"
       - run: ./build/build-binaries.sh all
       - run: cp dist/ztp-pulse.js "dist/ztp-pulse-$(node -p "require('./package.json').version").js" && rm dist/ztp-pulse.js
       - uses: actions/upload-artifact@v4
         with: { name: unsigned, path: dist/* }
 
-  macos-sign:
-    needs: build
-    runs-on: macos-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { name: unsigned, path: dist }
-      - name: Ad-hoc code signature (no Apple Developer ID needed)
-        run: |
-          for f in dist/ztp-pulse-*-darwin-*; do
-            chmod +x "$f"
-            codesign --force --sign - --identifier io.github.zerotrustpanda.ztp-pulse "$f"
-            codesign --verify --verbose "$f"
-          done
-      - uses: actions/upload-artifact@v4
-        with: { name: macos-signed, path: dist/ztp-pulse-*-darwin-* }
-
   release:
-    needs: [build, macos-sign]
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG }}' }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - uses: actions/download-artifact@v4
         with: { name: unsigned, path: dist }
-      - uses: actions/download-artifact@v4
-        with: { name: macos-signed, path: dist }
+      - name: The macOS programs are added by the macos job once they are signed
+        run: rm -f dist/ztp-pulse-*-darwin-*
       - name: Checksums and Ed25519 signature
         env:
           PULSE_SIGNING_KEY: ${{ secrets.PULSE_SIGNING_KEY }}
@@ -71,7 +69,7 @@ jobs:
           fi
       - name: Release notes from CHANGELOG.md
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="${TAG#v}"
           awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
           cat RELEASE-VERIFY.md >> notes.md
       - name: Publish the GitHub release
@@ -79,18 +77,39 @@ jobs:
         # The tag may have been created from the Releases page, in which case the release already
         # exists: attach the files and notes to it instead of failing.
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
-            gh release edit "$GITHUB_REF_NAME" --title "ZTP Pulse ${GITHUB_REF_NAME}" --notes-file notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "ZTP Pulse ${TAG}" --notes-file notes.md
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --title "ZTP Pulse ${GITHUB_REF_NAME}" --notes-file notes.md
+            gh release create "$TAG" dist/* --title "ZTP Pulse ${TAG}" --notes-file notes.md
           fi
+
+  macos:
+    needs: [build, release]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: unsigned, path: dist }
+      - name: Ad-hoc code signature (no Apple Developer ID needed)
+        run: |
+          for f in dist/ztp-pulse-*-darwin-*; do
+            chmod +x "$f"
+            codesign --force --sign - --identifier io.github.zerotrustpanda.ztp-pulse "$f"
+            codesign --verify --verbose "$f"
+          done
+      - name: Add the macOS programs and their checksums to the release
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          cd dist
+          shasum -a 256 ztp-pulse-*-darwin-* > SHA256SUMS-macos
+          gh release upload "$TAG" ztp-pulse-*-darwin-* SHA256SUMS-macos --clobber
 
   container:
     needs: release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG }}' }
       - uses: docker/login-action@v3
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ github.token }}' }
       - uses: docker/setup-buildx-action@v3
@@ -102,7 +121,7 @@ jobs:
         with:
           push: true
           platforms: linux/amd64,linux/arm64
-          tags: ghcr.io/${{ steps.owner.outputs.name }}/ztp-pulse:${{ github.ref_name }},ghcr.io/${{ steps.owner.outputs.name }}/ztp-pulse:latest
+          tags: ghcr.io/${{ steps.owner.outputs.name }}/ztp-pulse:${{ env.TAG }},ghcr.io/${{ steps.owner.outputs.name }}/ztp-pulse:latest
       - uses: sigstore/cosign-installer@v3
       - name: Sign the image (keyless)
         run: cosign sign --yes "ghcr.io/${{ steps.owner.outputs.name }}/ztp-pulse@${{ steps.build.outputs.digest }}"
